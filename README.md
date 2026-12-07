@@ -1,14 +1,21 @@
-# WHITE LIST portfolio
+# WHITE LIST — video editing portfolio
 
-Public portfolio of Oleg Mikhailichenko, AI Video Editor / Video Editor.
+Static bilingual (RU/EN) portfolio website for video editor Oleg Mikhaylichenko.
 
-The repository contains the static GitHub Pages build with real portfolio previews.
+- 28 full works with local video files (`videos/`) and posters (`posters/`)
+- Language switcher: Russian / English
+- Commercial editing, Reels/Shorts, product video, long-form, events
+- Weddings and travel films — examples sent on request
+- Built as a plain static site (HTML/CSS/JS), no build step required
 
-## Public site
+## Local run
 
-GitHub Pages serves the site from the `main` branch root.
+```bash
+python -m http.server 8080
+```
 
-## Contacts
+Open `http://127.0.0.1:8080/`.
 
-- Telegram: [@wise_video](https://t.me/wise_video)
-- Phone: +7 906 471-33-14
+## Deployment
+
+The site is static and works on GitHub Pages as-is (`.nojekyll` included).

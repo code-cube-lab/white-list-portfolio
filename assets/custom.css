@@ -1,0 +1,103 @@
+/* WHITE LIST — additions: language toggle, business band, wedding block */
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(23, 24, 36, 0.72);
+}
+.lang-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.lang-toggle button.is-active {
+  background: var(--acid);
+  color: var(--ink);
+}
+@media (max-width: 860px) {
+  .lang-toggle { order: 3; }
+}
+
+/* Business band — for companies and employers */
+.business-band {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(120deg, rgba(143, 114, 255, 0.14), rgba(215, 255, 69, 0.08)), var(--panel);
+}
+.business-band__inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 64px 24px;
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .business-band__inner { grid-template-columns: 1fr; padding: 48px 20px; }
+}
+.business-band__list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.business-band__list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.business-band__list svg { flex: 0 0 auto; margin-top: 2px; color: var(--acid); }
+.business-band h2 { margin: 0 0 14px; }
+.business-band p { color: var(--muted); line-height: 1.6; }
+.business-band__facts {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 520px) { .business-band__facts { grid-template-columns: 1fr; } }
+.business-band__fact {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  background: rgba(11, 11, 18, 0.55);
+}
+.business-band__fact strong {
+  display: block;
+  font-family: "Unbounded", sans-serif;
+  font-size: 22px;
+  margin-bottom: 6px;
+  color: var(--paper);
+}
+.business-band__fact span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+
+/* Wedding / travel by request note inside offer card */
+.offer-card--request {
+  border: 1px dashed var(--acid);
+}
+.offer-card__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--acid);
+  border: 1px solid var(--acid);
+  border-radius: 999px;
+  padding: 6px 12px;
+  margin-top: 10px;
+}
