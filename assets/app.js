@@ -867,6 +867,7 @@ function openModal(work) {
   dlg.showModal();
 
   const close = () => {
+    clearWatch();
     player.pause();
     dlg.close();
     host.innerHTML = "";
@@ -877,18 +878,36 @@ function openModal(work) {
   host.querySelector("#modalClose").addEventListener("click", close);
 
   let attempts = 0;
-  const MAX_ATTEMPTS = 6;
+  const MAX_ATTEMPTS = 8;
+  let switched = false; // once on the backup host, stay on it
+  let watchdog = null;
+  const clearWatch = () => { if (watchdog) { clearTimeout(watchdog); watchdog = null; } };
+  const kick = () => { player.load(); player.play().catch(() => {}); armWatchdog(); };
+  function armWatchdog() {
+    clearWatch();
+    watchdog = setTimeout(() => {
+      if (!document.body.contains(player) || player.readyState >= 3) return;
+      attempts += 1;
+      if (attempts >= MAX_ATTEMPTS) {
+        loading.hidden = true;
+        errorBox.hidden = false;
+        return;
+      }
+      if (!switched) { switched = true; player.src = mirrorSrc(work); }
+      loading.hidden = false;
+      errorBox.hidden = true;
+      kick();
+    }, 10000);
+  }
   const tryLoad = () => {
     errorBox.hidden = true;
     loading.hidden = false;
-    if (attempts >= 3 && !player.src.includes("white-list-media")) {
-      player.src = mirrorSrc(work);
-    }
-    player.load();
-    player.play().catch(() => {});
+    if (attempts >= 2 && !switched) { switched = true; player.src = mirrorSrc(work); }
+    kick();
   };
+  armWatchdog();
   player.addEventListener("loadedmetadata", () => { loading.hidden = true; });
-  player.addEventListener("canplay", () => { loading.hidden = true; });
+  player.addEventListener("canplay", () => { loading.hidden = true; clearWatch(); });
   player.addEventListener("timeupdate", () => {
     timeBox.querySelector("strong").textContent = fmt(player.currentTime);
     timeBox.setAttribute("aria-label", `${t.modalWatched} ${fmt(player.currentTime)} ${t.modalOf} ${fmt(player.duration || work.sec)}`);
@@ -900,13 +919,19 @@ function openModal(work) {
     if (attempts < MAX_ATTEMPTS) {
       loading.hidden = false;
       errorBox.hidden = true;
-      setTimeout(() => { if (document.body.contains(player)) tryLoad(); }, 2500);
+      setTimeout(() => { if (document.body.contains(player)) tryLoad(); }, 2000);
     } else {
+      clearWatch();
       loading.hidden = true;
       errorBox.hidden = false;
     }
   });
-  host.querySelector("#vRetry").addEventListener("click", () => { attempts = 0; tryLoad(); });
+  host.querySelector("#vRetry").addEventListener("click", () => {
+    attempts = 0;
+    switched = false;
+    player.src = videoSrc(work);
+    tryLoad();
+  });
   host.querySelector("#vAgain").addEventListener("click", () => {
     player.currentTime = 0; endedBox.hidden = true; player.play().catch(() => {});
   });
@@ -919,6 +944,19 @@ function openModal(work) {
 /* ---------- Events ---------- */
 function bindEvents() {
   const t = T[state.lang];
+
+  const hero = document.querySelector(".hero__video");
+  if (hero) {
+    const heroFail = () => {
+      if (!document.body.contains(hero) || hero.readyState >= 2 || hero.dataset.fbk) return;
+      hero.dataset.fbk = "1";
+      hero.src = mirrorSrc(SORTED[0]);
+      hero.load();
+      hero.play().catch(() => {});
+    };
+    hero.addEventListener("error", heroFail);
+    setTimeout(heroFail, 10000);
+  }
 
   document.querySelectorAll(".lang-toggle button").forEach((b) => {
     b.addEventListener("click", () => {
