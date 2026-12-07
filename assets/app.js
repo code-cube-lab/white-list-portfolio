@@ -91,6 +91,9 @@ const WORKS = [
 
 const SORTED = [...WORKS].sort((a, b) => (a.rank ?? 100) - (b.rank ?? 100) || a.id.localeCompare(b.id));
 const TOTAL_SEC = WORKS.reduce((s, w) => s + w.sec, 0);
+/* Backup media host (used only if the primary host resets the connection) */
+const MIRRORS = { "work-01":"12","work-02":"09","work-03":"05","work-04":"01","work-05":"03","work-06":"07","work-07":"14","work-08":"10","work-09":"03","work-10":"15","work-11":"10","work-12":"11","work-13":"13","work-14":"11","work-15":"09","work-16":"06","work-17":"13","work-18":"02","work-19":"15","work-20":"10","work-21":"14","work-22":"08","work-23":"10","work-24":"04","work-25":"12","work-26":"02","work-27":"10","work-28":"10" };
+const mirrorSrc = (w) => `https://white-list-media-${MIRRORS[w.id]}.kimi.page/${w.id}.mp4`;
 
 /* ---------- Icons ---------- */
 const SVG = {
@@ -201,6 +204,11 @@ const T = {
     emptyText: "Попробуйте другой запрос или сбросьте фильтр.",
     emptyBtn: "Показать все 28 работ",
     manifestEyebrow: "Подход",
+    revEyebrow: "Отзывы",
+    revTitle: "Отзывы о работе — на Авито.",
+    revText: "Живые отзывы клиентов собраны на моём профиле Авито. Их нельзя подделать со стороны сайта — откройте профиль и проверьте сами.",
+    revBtn: "Смотреть отзывы на Авито",
+    revNote: "Откроется в новой вкладке",
     manifestTitleA: "В каждом ролике",
     manifestTitleB: "есть маршрут.",
     manifestP1: "Первый кадр обещает пользу. Следующие сцены раскрывают продукт и снимают сомнения. Финал показывает, что сделать дальше.",
@@ -387,6 +395,11 @@ const T = {
     emptyText: "Try another query or reset the filter.",
     emptyBtn: "Show all 28 works",
     manifestEyebrow: "Approach",
+    revEyebrow: "Reviews",
+    revTitle: "Client reviews — on Avito.",
+    revText: "Real client reviews live on my Avito profile. They cannot be faked from this site — open the profile and check them yourself.",
+    revBtn: "View reviews on Avito",
+    revNote: "Opens in a new tab",
     manifestTitleA: "Every video has",
     manifestTitleB: "a route.",
     manifestP1: "The first frame promises value. The next scenes reveal the product and remove doubts. The ending shows what to do next.",
@@ -500,6 +513,7 @@ const state = {
   query: "",
   task: "commercial",
 };
+let savedOverflow = "";
 const $root = document.getElementById("root");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (sec) => {
@@ -632,6 +646,16 @@ function render() {
         </div>
         <div class="works-count" id="worksCount"></div>
         <div id="worksArea"></div>
+      </section>
+
+      <section class="reviews-band" id="reviews" aria-labelledby="reviews-title">
+        <div class="reviews-band__inner">
+          <span class="eyebrow">${esc(t.revEyebrow)}</span>
+          <h2 id="reviews-title">${esc(t.revTitle)}</h2>
+          <p>${esc(t.revText)}</p>
+          <a class="button button--acid reviews-band__btn" href="https://www.avito.ru/brands/263715b0b748c0947c790c0b02694802" target="_blank" rel="noreferrer">${esc(t.revBtn)} ${SVG.arrow}</a>
+          <span class="reviews-band__note">${esc(t.revNote)}</span>
+        </div>
       </section>
 
       <section class="manifest section" id="about" aria-labelledby="about-title">
@@ -838,7 +862,7 @@ function openModal(work) {
   const errorBox = host.querySelector("#vError");
   const endedBox = host.querySelector("#vEnded");
   const timeBox = host.querySelector("#vTime");
-  const overflow = document.body.style.overflow;
+  if (document.body.style.overflow !== "hidden") savedOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
   dlg.showModal();
 
@@ -846,12 +870,23 @@ function openModal(work) {
     player.pause();
     dlg.close();
     host.innerHTML = "";
-    document.body.style.overflow = overflow;
+    document.body.style.overflow = savedOverflow;
   };
   dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
   host.querySelector("#modalClose").addEventListener("click", close);
 
+  let attempts = 0;
+  const MAX_ATTEMPTS = 6;
+  const tryLoad = () => {
+    errorBox.hidden = true;
+    loading.hidden = false;
+    if (attempts >= 3 && !player.src.includes("white-list-media")) {
+      player.src = mirrorSrc(work);
+    }
+    player.load();
+    player.play().catch(() => {});
+  };
   player.addEventListener("loadedmetadata", () => { loading.hidden = true; });
   player.addEventListener("canplay", () => { loading.hidden = true; });
   player.addEventListener("timeupdate", () => {
@@ -860,10 +895,18 @@ function openModal(work) {
   });
   player.addEventListener("ended", () => { endedBox.hidden = false; });
   player.addEventListener("play", () => { endedBox.hidden = true; });
-  player.addEventListener("error", () => { loading.hidden = true; errorBox.hidden = false; });
-  host.querySelector("#vRetry").addEventListener("click", () => {
-    errorBox.hidden = true; loading.hidden = false; player.load(); player.play().catch(() => {});
+  player.addEventListener("error", () => {
+    attempts += 1;
+    if (attempts < MAX_ATTEMPTS) {
+      loading.hidden = false;
+      errorBox.hidden = true;
+      setTimeout(() => { if (document.body.contains(player)) tryLoad(); }, 2500);
+    } else {
+      loading.hidden = true;
+      errorBox.hidden = false;
+    }
   });
+  host.querySelector("#vRetry").addEventListener("click", () => { attempts = 0; tryLoad(); });
   host.querySelector("#vAgain").addEventListener("click", () => {
     player.currentTime = 0; endedBox.hidden = true; player.play().catch(() => {});
   });

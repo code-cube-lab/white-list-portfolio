@@ -86,6 +86,25 @@
 }
 .business-band__fact span { color: var(--muted); font-size: 13px; line-height: 1.4; }
 
+/* Reviews band — link to Avito profile */
+.reviews-band {
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.reviews-band__inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 64px 24px;
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+@media (max-width: 900px) { .reviews-band__inner { padding: 48px 20px; } }
+.reviews-band h2 { margin: 0; }
+.reviews-band p { color: var(--muted); line-height: 1.6; max-width: 640px; margin: 0; }
+.reviews-band__btn { margin-top: 8px; }
+.reviews-band__note { color: var(--muted); font-size: 12px; }
+
 /* Wedding / travel by request note inside offer card */
 .offer-card--request {
   border: 1px dashed var(--acid);
