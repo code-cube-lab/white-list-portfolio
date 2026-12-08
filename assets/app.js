@@ -552,7 +552,7 @@ function render() {
 
     <main>
       <section class="hero" aria-labelledby="hero-title">
-        <video class="hero__video" src="${videoSrc(SORTED[0])}" poster="${posterSrc(SORTED[0])}" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+        <video class="hero__video" src="${videoSrc(SORTED[0])}" poster="${posterSrc(SORTED[0])}" autoplay muted loop playsinline preload="auto" crossorigin="anonymous" aria-hidden="true" tabindex="-1"></video>
         <div class="hero__scrim"></div>
         <button class="hero__sound" type="button" data-open="${SORTED[0].id}" aria-label="${esc(t.heroSoundAria)}: ${esc(SORTED[0][state.lang].t)}">
           ${SVG.play}<span>${esc(t.heroSound)}</span><strong>${SORTED[0].dur}</strong>
@@ -825,7 +825,7 @@ function openModal(work) {
           <span>${esc(t.modalErrorText)}</span>
           <button type="button" class="button button--acid" id="vRetry">${esc(t.modalRetry)}</button>
         </div>
-        <video id="vPlayer" src="${videoSrc(work)}" poster="${posterSrc(work)}" controls autoplay playsinline preload="auto" aria-label="${esc(L.t)}. ${esc(t.videoAria)}">${esc(work.id)}</video>
+        <video id="vPlayer" src="${videoSrc(work)}" poster="${posterSrc(work)}" controls autoplay playsinline preload="auto" crossorigin="anonymous" aria-label="${esc(L.t)}. ${esc(t.videoAria)}">${esc(work.id)}</video>
         <div class="video-ended" id="vEnded" hidden>
           <span class="video-ended__check">${SVG.check}</span>
           <strong>${esc(t.modalEnded)}</strong>
