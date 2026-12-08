@@ -878,33 +878,38 @@ function openModal(work) {
   host.querySelector("#modalClose").addEventListener("click", close);
 
   let attempts = 0;
-  const MAX_ATTEMPTS = 8;
-  let switched = false; // once on the backup host, stay on it
+  const MAX_ATTEMPTS = 10;
+  const primarySrc = videoSrc(work);
+  let useMirror = false;
   let watchdog = null;
   const clearWatch = () => { if (watchdog) { clearTimeout(watchdog); watchdog = null; } };
-  const kick = () => { player.load(); player.play().catch(() => {}); armWatchdog(); };
   function armWatchdog() {
     clearWatch();
     watchdog = setTimeout(() => {
-      if (!document.body.contains(player) || player.readyState >= 3) return;
-      attempts += 1;
-      if (attempts >= MAX_ATTEMPTS) {
-        loading.hidden = true;
-        errorBox.hidden = false;
-        return;
-      }
-      if (!switched) { switched = true; player.src = mirrorSrc(work); }
-      loading.hidden = false;
-      errorBox.hidden = true;
-      kick();
-    }, 10000);
+      if (!document.body.contains(player) || player.readyState >= 2) return;
+      fail();
+    }, 25000);
   }
-  const tryLoad = () => {
-    errorBox.hidden = true;
-    loading.hidden = false;
-    if (attempts >= 2 && !switched) { switched = true; player.src = mirrorSrc(work); }
-    kick();
+  const kick = () => {
+    const target = useMirror ? mirrorSrc(work) : primarySrc;
+    if (player.src !== target) player.src = target;
+    player.load();
+    player.play().catch(() => {});
+    armWatchdog();
   };
+  function fail() {
+    attempts += 1;
+    if (attempts >= MAX_ATTEMPTS) {
+      clearWatch();
+      loading.hidden = true;
+      errorBox.hidden = false;
+      return;
+    }
+    if (attempts % 2 === 0) useMirror = !useMirror; /* alternate hosts between retries */
+    loading.hidden = false;
+    errorBox.hidden = true;
+    setTimeout(() => { if (document.body.contains(player)) kick(); }, 4000);
+  }
   armWatchdog();
   player.addEventListener("loadedmetadata", () => { loading.hidden = true; });
   player.addEventListener("canplay", () => { loading.hidden = true; clearWatch(); });
@@ -914,23 +919,13 @@ function openModal(work) {
   });
   player.addEventListener("ended", () => { endedBox.hidden = false; });
   player.addEventListener("play", () => { endedBox.hidden = true; });
-  player.addEventListener("error", () => {
-    attempts += 1;
-    if (attempts < MAX_ATTEMPTS) {
-      loading.hidden = false;
-      errorBox.hidden = true;
-      setTimeout(() => { if (document.body.contains(player)) tryLoad(); }, 2000);
-    } else {
-      clearWatch();
-      loading.hidden = true;
-      errorBox.hidden = false;
-    }
-  });
+  player.addEventListener("error", fail);
   host.querySelector("#vRetry").addEventListener("click", () => {
     attempts = 0;
-    switched = false;
-    player.src = videoSrc(work);
-    tryLoad();
+    useMirror = false;
+    loading.hidden = false;
+    errorBox.hidden = true;
+    kick();
   });
   host.querySelector("#vAgain").addEventListener("click", () => {
     player.currentTime = 0; endedBox.hidden = true; player.play().catch(() => {});
@@ -947,15 +942,19 @@ function bindEvents() {
 
   const hero = document.querySelector(".hero__video");
   if (hero) {
+    const heroSrc = videoSrc(SORTED[0]);
+    let heroTries = 0;
     const heroFail = () => {
-      if (!document.body.contains(hero) || hero.readyState >= 2 || hero.dataset.fbk) return;
-      hero.dataset.fbk = "1";
-      hero.src = mirrorSrc(SORTED[0]);
+      if (!document.body.contains(hero) || hero.readyState >= 2) return;
+      heroTries += 1;
+      if (heroTries > 6) return;
+      hero.src = heroTries % 2 === 0 ? mirrorSrc(SORTED[0]) : heroSrc;
       hero.load();
       hero.play().catch(() => {});
+      setTimeout(heroFail, 25000);
     };
     hero.addEventListener("error", heroFail);
-    setTimeout(heroFail, 10000);
+    setTimeout(heroFail, 25000);
   }
 
   document.querySelectorAll(".lang-toggle button").forEach((b) => {
